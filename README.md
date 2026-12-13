@@ -5,4 +5,4 @@ Backend-neutral: built on [`modbus-connection`](https://home-assistant-libs.gith
 so it runs over `pymodbus`, `tmodbus`, or an in-memory mock. 
 
 No [Home Assistant](https://www.home-assistant.io/) dependency. A Home Assistant integration 
-that consumes this library lives in a separate repository.
+that consumes this library lives in [a separate repository](https://github.com/hardes-bv/ha-aquark-modbus).
