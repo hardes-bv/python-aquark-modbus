@@ -1399,3 +1399,235 @@ async def test_chlorinator_read_raw(mock_unit: MockModbusConnection) -> None:
     assert raw["holding"][5] == 1
     assert raw["holding"][6] == (8 << 8) | 0
     assert raw["holding"][7] == (18 << 8) | 30
+
+
+async def test_settings_write_operating_mode(mock_unit: MockModbusConnection) -> None:
+    """Writing the operating mode sends the enum value to holding register 0."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_operating_mode(OperatingMode.SHOCK_MODE)
+
+    assert unit.holding[0] == 2
+
+
+async def test_settings_write_parallel_address(mock_unit: MockModbusConnection) -> None:
+    """Writing the parallel address sends the value to holding register 1."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_parallel_address(15)
+
+    assert unit.holding[1] == 15
+
+
+async def test_settings_write_parallel_address_out_of_range(
+    mock_unit: MockModbusConnection,
+) -> None:
+    """A parallel address outside 1-28 is rejected before any write."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    with pytest.raises(ValueError, match="outside 1-28"):
+        await chlorinator.settings.async_write_parallel_address(29)
+
+
+async def test_settings_write_ideal_orp(mock_unit: MockModbusConnection) -> None:
+    """Writing the ideal ORP sends the value in mV to holding register 2."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_ideal_orp(750)
+
+    assert unit.holding[2] == 750
+
+
+async def test_settings_write_ideal_orp_out_of_range(
+    mock_unit: MockModbusConnection,
+) -> None:
+    """An ideal ORP outside 650-800 mV is rejected before any write."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    with pytest.raises(ValueError, match="outside 650-800"):
+        await chlorinator.settings.async_write_ideal_orp(600)
+
+
+async def test_settings_write_ideal_ph(mock_unit: MockModbusConnection) -> None:
+    """Writing the ideal pH scales the value by 100 into holding register 3."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_ideal_ph(7.40)
+
+    assert unit.holding[3] == 740
+
+
+async def test_settings_write_ideal_ph_lower_bound(
+    mock_unit: MockModbusConnection,
+) -> None:
+    """Writing the ideal pH at the device-verified lower bound 6.50."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_ideal_ph(7.10)
+
+    assert unit.holding[3] == 710
+
+
+async def test_settings_write_ideal_ph_out_of_range(
+    mock_unit: MockModbusConnection,
+) -> None:
+    """An ideal pH outside 6.50-8.00 is rejected before any write."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    with pytest.raises(ValueError, match=r"outside 6\.50-8\.00"):
+        await chlorinator.settings.async_write_ideal_ph(8.5)
+
+
+async def test_settings_write_pool_volume(mock_unit: MockModbusConnection) -> None:
+    """Writing the pool volume sends the value in m³ to holding register 4."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_pool_volume(60)
+
+    assert unit.holding[4] == 60
+
+
+async def test_settings_write_pool_volume_out_of_range(
+    mock_unit: MockModbusConnection,
+) -> None:
+    """A pool volume outside 5-120 m³ is rejected before any write."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    with pytest.raises(ValueError, match="outside 5-120"):
+        await chlorinator.settings.async_write_pool_volume(200)
+
+
+async def test_settings_write_timer_enable(mock_unit: MockModbusConnection) -> None:
+    """Writing the timer enable sends 0 or 1 to holding register 5."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_timer_enable(1)
+
+    assert unit.holding[5] == 1
+
+
+async def test_settings_write_timer_enable_out_of_range(
+    mock_unit: MockModbusConnection,
+) -> None:
+    """A timer enable value outside 0-1 is rejected before any write."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    with pytest.raises(ValueError, match="outside 0-1"):
+        await chlorinator.settings.async_write_timer_enable(2)
+
+
+async def test_settings_write_power_on_time(mock_unit: MockModbusConnection) -> None:
+    """Writing the power-on time encodes hour:minute into holding register 6."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_power_on_time(dt_time(7, 45))
+
+    assert unit.holding[6] == (7 << 8) | 45
+
+
+async def test_settings_write_power_off_time(mock_unit: MockModbusConnection) -> None:
+    """Writing the power-off time encodes hour:minute into holding register 7."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_power_off_time(dt_time(22, 15))
+
+    assert unit.holding[7] == (22 << 8) | 15
+
+
+async def test_settings_write_then_read_back(mock_unit: MockModbusConnection) -> None:
+    """A written setting is reflected when the settings are read back."""
+    unit = mock_unit.for_unit(8)
+    unit.input[13] = 1
+    unit.input[14] = 0x0100
+    unit.input[15] = 0
+
+    chlorinator = Chlorinator(unit)
+    await chlorinator.async_ensure_setup()
+    await chlorinator.settings.async_write_operating_mode(OperatingMode.AUTO_MODE)
+    await chlorinator.settings.async_write_ideal_orp(720)
+    await chlorinator.settings.async_write_ideal_ph(7.30)
+    await chlorinator.settings.async_write_pool_volume(50)
+    await chlorinator.settings.async_write_timer_enable(0)
+    await chlorinator.settings.async_write_power_on_time(dt_time(6, 0))
+    await chlorinator.settings.async_write_power_off_time(dt_time(20, 30))
+    await chlorinator.settings.async_write_parallel_address(10)
+    await chlorinator.async_update_settings()
+
+    assert chlorinator.settings.operating_mode is OperatingMode.AUTO_MODE
+    assert chlorinator.settings.parallel_address_setting == 10
+    assert chlorinator.settings.ideal_orp_settings == 720
+    assert chlorinator.settings.ideal_ph_setting == 7.3
+    assert chlorinator.settings.pool_volume_settings == 50
+    assert chlorinator.settings.timer_enable == 0
+    assert chlorinator.settings.power_on_time == dt_time(6, 0)
+    assert chlorinator.settings.power_off_time == dt_time(20, 30)

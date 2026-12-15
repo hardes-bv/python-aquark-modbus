@@ -1,6 +1,7 @@
 from datetime import time as dt_time
+from typing import Any
 
-from modbus_connection.model import RegisterField
+from modbus_connection.model import RegisterField, WriteValidator
 from semver import Version
 
 
@@ -34,16 +35,35 @@ def _decode_time(words: list[int]) -> dt_time:
     return dt_time(hour, minute)
 
 
-class TimeField(RegisterField[dt_time]):
-    """A time of day (hour:minute) in a single register (read-only)."""
+def _encode_time(value: dt_time) -> list[int]:
+    """Encode a datetime.time object (hour:minute) into a register word."""
+    return [(value.hour << 8) | value.minute]
 
-    def __init__(self, address: int, *, stride: int = 0) -> None:
-        super().__init__(address, count=1, stride=stride)
+
+class TimeField(RegisterField[dt_time]):
+    """A time of day (hour:minute) in a single register."""
+
+    def __init__(
+        self,
+        address: int,
+        *,
+        stride: int = 0,
+        writable: bool | WriteValidator = False,
+    ) -> None:
+        super().__init__(address, count=1, stride=stride, writable=writable)
 
     def decode(self, words: list[int], scale_exponent: int | None = None) -> dt_time:
         return _decode_time(words)
 
+    def encode(self, value: Any, scale_exponent: int | None = None) -> list[int]:
+        return _encode_time(value)
 
-def time(address: int, *, stride: int = 0) -> TimeField:
-    """A time of day (hour:minute) in a single register (read-only)."""
-    return TimeField(address, stride=stride)
+
+def time(
+    address: int,
+    *,
+    stride: int = 0,
+    writable: bool | WriteValidator = False,
+) -> TimeField:
+    """A time of day (hour:minute) in a single register."""
+    return TimeField(address, stride=stride, writable=writable)
