@@ -39,3 +39,18 @@ def test_time_helper_function() -> None:
     assert isinstance(field, TimeField)
     assert field.address == 6
     assert field.stride == 1
+
+
+def test_time_field_encoding() -> None:
+    """A TimeField encodes a datetime.time into a 16-bit register word."""
+    field = TimeField(6, writable=True)
+    assert field.writable is True
+    encoded = field.encode(dt_time(8, 30))
+    assert encoded == [(8 << 8) | 30]
+
+
+def test_time_helper_writable() -> None:
+    """The time helper creates a writable TimeField when writable=True."""
+    field = time(7, writable=True)
+    assert isinstance(field, TimeField)
+    assert field.writable is True
